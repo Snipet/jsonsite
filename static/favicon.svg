@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Three tree rows behind a disclosure caret">
+	<title>json[dot]seanfunk</title>
+	<rect x="2" y="2" width="60" height="60" rx="14" fill="#0a0d11" />
+	<path d="M14 19 26 19 20 28Z" fill="#7c8cff" />
+	<rect x="30" y="16" width="20" height="7" rx="3.5" fill="#92a7ff" />
+	<rect x="20" y="30" width="16" height="7" rx="3.5" fill="#43c17e" />
+	<rect x="40" y="30" width="9" height="7" rx="3.5" fill="#e3aa4e" />
+	<rect x="20" y="44" width="12" height="7" rx="3.5" fill="#3cbdd1" />
+</svg>
