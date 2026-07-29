@@ -20,9 +20,11 @@
 	let bulk = $state({ version: 0, open: true });
 
 	// A new document starts from the depth defaults, not from a stale broadcast.
-	// `untrack` matters: reading bulk here must not make this effect re-run on
-	// the broadcasts themselves, or it would swallow them.
-	$effect(() => {
+	// `$effect.pre` matters: it runs before the DOM update that mounts the new
+	// document's nodes, so none of them can read the old broadcast during init.
+	// `untrack` matters too: reading bulk here must not make this effect re-run
+	// on the broadcasts themselves, or it would swallow them.
+	$effect.pre(() => {
 		void value;
 		untrack(() => {
 			if (bulk.version !== 0) bulk = { version: 0, open: true };

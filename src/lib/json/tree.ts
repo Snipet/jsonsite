@@ -5,7 +5,7 @@
  * overflow.
  */
 
-import type { JsonKind, JsonValue, PathSegment } from './types';
+import type { JsonKind, JsonObject, JsonValue, PathSegment } from './types';
 
 export function kindOf(value: JsonValue): JsonKind {
 	if (value === null) return 'null';
@@ -48,7 +48,9 @@ export function formatScalar(value: JsonValue): string {
 
 /**
  * The single-line preview shown on a collapsed container, built breadth-only
- * from its direct children and cut to `budget` characters.
+ * from its direct children and cut to `budget` characters. Iteration stops the
+ * moment the budget fills — it never materializes a million-element child list
+ * for a 64-character one-liner.
  */
 export function preview(value: JsonValue, budget = 64): string {
 	const kind = kindOf(value);
@@ -62,24 +64,34 @@ export function preview(value: JsonValue, budget = 64): string {
 	let used = 2;
 	let truncated = false;
 
-	const entries = array
-		? (value as JsonValue[]).map((v, i) => ({ key: String(i), value: v }))
-		: Object.entries(value as Record<string, JsonValue>).map(([k, v]) => ({ key: k, value: v }));
-
-	for (const entry of entries) {
-		const child = kindOf(entry.value);
-		const shown = isContainer(child)
-			? child === 'array'
+	const take = (key: string, child: JsonValue): boolean => {
+		const childKind = kindOf(child);
+		const shown = isContainer(childKind)
+			? childKind === 'array'
 				? '[…]'
 				: '{…}'
-			: truncate(formatScalar(entry.value), 24);
-		const part = array ? shown : `${entry.key}: ${shown}`;
+			: truncate(formatScalar(child), 24);
+		const part = array ? shown : `${key}: ${shown}`;
 		if (used + part.length + 2 > budget) {
 			truncated = true;
-			break;
+			return false;
 		}
 		parts.push(part);
 		used += part.length + 2;
+		return true;
+	};
+
+	if (array) {
+		const items = value as JsonValue[];
+		for (let i = 0; i < items.length; i++) {
+			if (!take(String(i), items[i])) break;
+		}
+	} else {
+		const object = value as JsonObject;
+		for (const key in object) {
+			if (!Object.hasOwn(object, key)) continue;
+			if (!take(key, object[key])) break;
+		}
 	}
 
 	if (parts.length === 0) return `${openCh}…${closeCh}`;
@@ -87,7 +99,12 @@ export function preview(value: JsonValue, budget = 64): string {
 }
 
 function truncate(text: string, max: number): string {
-	return text.length <= max ? text : text.slice(0, Math.max(1, max - 1)) + '…';
+	if (text.length <= max) return text;
+	let cut = text.slice(0, Math.max(1, max - 1));
+	// Never split a surrogate pair — a lone half renders as garbage.
+	const last = cut.charCodeAt(cut.length - 1);
+	if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+	return cut + '…';
 }
 
 export interface TreeStats {

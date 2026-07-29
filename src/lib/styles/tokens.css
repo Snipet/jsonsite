@@ -35,7 +35,10 @@
 
 	--text: #e7ecf2;
 	--text-muted: #9dabbb;
-	--text-faint: #6b7987;
+	/* The quietest text still labels controls (copy buttons, counts, stats), so
+	   it must clear 4.5:1 on the hovered row surface (--surface-2), not just the
+	   card. #8494a5 measures ≈5.6:1 there; the old #6b7987 fell to 3.8:1. */
+	--text-faint: #8494a5;
 	--text-inverse: #0a0d11;
 
 	/* --- Accent ----------------------------------------------------------- */
@@ -149,7 +152,8 @@
 
 	--text: #131a22;
 	--text-muted: #566573;
-	--text-faint: #7d8b99;
+	/* Same AA-on-hover-surface constraint as the dark ramp: ≈4.8:1 on #f4f6f9. */
+	--text-faint: #64748b;
 	--text-inverse: #ffffff;
 
 	--accent: #4b56d2;
@@ -161,9 +165,11 @@
 	--caution: #a56a00;
 	--danger: #c62839;
 
+	/* Value hues hold ≥4.5:1 on the hovered row surface (#f4f6f9), where the
+	   reader actually is — not just on the white card. */
 	--value-key: #4b56d2;
-	--value-string: #17864f;
-	--value-number: #a56a00;
+	--value-string: #0f7a45;
+	--value-number: #8f5c00;
 	--value-boolean: #0e7490;
 	--value-null: #64748b;
 

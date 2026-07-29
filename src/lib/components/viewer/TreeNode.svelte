@@ -9,7 +9,8 @@
 	`bulk.open`, and nodes mounted later inherit it as their starting state.
 -->
 <script lang="ts">
-	import type { JsonValue, PathSegment } from '$json/types';
+	import { untrack } from 'svelte';
+	import type { JsonObject, JsonValue, PathSegment } from '$json/types';
 	import {
 		childCount,
 		countLabel,
@@ -44,6 +45,17 @@
 	/** Branches this shallow start open — unless they are huge. */
 	const AUTO_OPEN_DEPTH = 2;
 	const AUTO_OPEN_MAX_CHILDREN = 50;
+	/**
+	 * Expand-all stops opening at this depth. Component mounting is synchronous
+	 * recursion, so unbounded depth would blow the call stack; past the cap,
+	 * branches open one manual click at a time, which never recurses deeply.
+	 */
+	const MAX_BROADCAST_DEPTH = 64;
+	/**
+	 * An open branch renders at most this many children per "Show more" click,
+	 * so a million-element array costs a page of rows, not a frozen tab.
+	 */
+	const PAGE_SIZE = 200;
 	/** Strings longer than this render truncated behind a "show all" toggle. */
 	const STRING_LIMIT = 240;
 
@@ -54,7 +66,7 @@
 
 	function initialOpen(): boolean {
 		if (depth === 0) return true;
-		if (bulk.version > 0) return bulk.open;
+		if (bulk.version > 0) return bulk.open && depth < MAX_BROADCAST_DEPTH;
 		return depth < AUTO_OPEN_DEPTH && childCount(value) <= AUTO_OPEN_MAX_CHILDREN;
 	}
 
@@ -63,13 +75,29 @@
 			seenVersion = bulk.version;
 			// Version 0 is the reset after a document change, not a broadcast:
 			// mounted nodes keep whatever state the visitor gave them.
-			if (bulk.version > 0) open = depth === 0 ? true : bulk.open;
+			if (bulk.version > 0) {
+				open = depth === 0 ? true : bulk.open && depth < MAX_BROADCAST_DEPTH;
+			}
 		}
 	});
 
-	const entries = $derived.by(() => {
+	let visibleCount = $state(PAGE_SIZE);
+
+	// A changed document starts back at one page — "Show more" clicks belong to
+	// the document they were made on, and this node survives document changes
+	// because the each blocks are keyed by label.
+	$effect.pre(() => {
+		void value;
+		untrack(() => {
+			if (visibleCount !== PAGE_SIZE) visibleCount = PAGE_SIZE;
+		});
+	});
+
+	// Only the visible page is materialized — never one wrapper per child of a
+	// million-element array.
+	const visibleEntries = $derived.by(() => {
 		if (Array.isArray(value)) {
-			return value.map((child, i) => ({
+			return value.slice(0, visibleCount).map((child, i) => ({
 				label: String(i),
 				segment: i as PathSegment,
 				value: child,
@@ -77,15 +105,19 @@
 			}));
 		}
 		if (value !== null && typeof value === 'object') {
-			return Object.entries(value).map(([key, child]) => ({
-				label: key,
-				segment: key as PathSegment,
-				value: child,
-				isIndex: false
-			}));
+			return Object.keys(value)
+				.slice(0, visibleCount)
+				.map((key) => ({
+					label: key,
+					segment: key as PathSegment,
+					value: (value as JsonObject)[key],
+					isIndex: false
+				}));
 		}
 		return [];
 	});
+
+	const hiddenCount = $derived(container ? Math.max(0, count - visibleCount) : 0);
 
 	const scalarText = $derived(container ? '' : formatScalar(value));
 	const isLongString = $derived(kind === 'string' && scalarText.length > STRING_LIMIT + 24);
@@ -153,9 +185,9 @@
 		{/if}
 
 		<span class="actions">
-			{#if copied}
-				<span class="copiednote" role="status">copied {copied}</span>
-			{/if}
+			<!-- Permanently mounted so the live region exists before its text changes;
+			     a region inserted together with its text is not announced. -->
+			<span class="copiednote" role="status">{copied ? `copied ${copied}` : ''}</span>
 			<button
 				type="button"
 				class="action"
@@ -172,7 +204,7 @@
 
 	{#if container && open && count > 0}
 		<ul class="children">
-			{#each entries as entry (entry.label)}
+			{#each visibleEntries as entry (entry.label)}
 				<TreeNode
 					value={entry.value}
 					label={entry.label}
@@ -182,6 +214,15 @@
 					{bulk}
 				/>
 			{/each}
+			{#if hiddenCount > 0}
+				<li class="node">
+					<button type="button" class="showmore" onclick={() => (visibleCount += PAGE_SIZE)}>
+						Show {Math.min(PAGE_SIZE, hiddenCount).toLocaleString('en-US')} more ({hiddenCount.toLocaleString(
+							'en-US'
+						)} hidden)
+					</button>
+				</li>
+			{/if}
 		</ul>
 	{/if}
 </li>
@@ -308,17 +349,23 @@
 		color: var(--accent);
 	}
 
+	/* Hidden with opacity, not display, so the copy buttons stay in the tab
+	   order — tabbing onto one triggers :focus-within and reveals it. */
 	.actions {
-		display: none;
+		display: inline-flex;
 		align-items: baseline;
 		gap: var(--space-1);
 		margin-inline-start: auto;
 		flex-shrink: 0;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--dur-instant) var(--ease-out);
 	}
 
 	.noderow:hover .actions,
 	.noderow:focus-within .actions {
-		display: inline-flex;
+		opacity: 1;
+		pointer-events: auto;
 	}
 
 	.action {
@@ -347,5 +394,18 @@
 		padding-inline-start: var(--tree-indent);
 		border-inline-start: 1px solid var(--hairline);
 		margin-inline-start: calc(var(--space-2) + 0.32em);
+	}
+
+	.showmore {
+		font-family: var(--font-mono);
+		font-size: var(--step--2);
+		color: var(--accent-strong);
+		padding: var(--tree-row-pad) var(--space-2);
+		border-radius: var(--radius-1);
+	}
+
+	.showmore:hover {
+		color: var(--accent);
+		background: var(--surface-2);
 	}
 </style>

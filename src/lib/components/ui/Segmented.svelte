@@ -24,12 +24,21 @@
 		class: className = ''
 	}: Props = $props();
 
+	let refs: HTMLButtonElement[] = [];
+
 	function onkeydown(event: KeyboardEvent, index: number) {
-		const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+		const delta =
+			event.key === 'ArrowRight' || event.key === 'ArrowDown'
+				? 1
+				: event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+					? -1
+					: 0;
 		if (!delta) return;
 		event.preventDefault();
-		const next = options[(index + delta + options.length) % options.length];
-		onchange(next.value);
+		const nextIndex = (index + delta + options.length) % options.length;
+		onchange(options[nextIndex].value);
+		// Selection and focus move together, as in a native radio group.
+		refs[nextIndex]?.focus();
 	}
 </script>
 
@@ -41,9 +50,11 @@
 >
 	{#each options as option, i (option.value)}
 		<button
+			bind:this={refs[i]}
 			type="button"
 			role="radio"
 			aria-checked={value === option.value}
+			tabindex={value === option.value ? 0 : -1}
 			title={option.title}
 			class="segment"
 			class:segment--on={value === option.value}

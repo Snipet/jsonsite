@@ -81,6 +81,19 @@ describe('preview', () => {
 		expect(text.length).toBeLessThanOrEqual(48);
 		expect(text).toContain('…');
 	});
+
+	it('never splits a surrogate pair when truncating', () => {
+		// The emoji straddles the 24-code-unit cut applied to child scalars.
+		const text = preview(['aaaaaaaaaaaaaaaaaaaaa🌍b']);
+		expect(text).toBe('[ "aaaaaaaaaaaaaaaaaaaaa… ]');
+		expect(text.isWellFormed()).toBe(true);
+	});
+
+	it('previews an own __proto__ key like any other', () => {
+		const doc = JSON.parse('{"__proto__": {"x": 1}, "b": 2}');
+		expect(preview(doc)).toBe('{ __proto__: {…}, b: 2 }');
+		expect(childCount(doc)).toBe(2);
+	});
 });
 
 describe('stats', () => {

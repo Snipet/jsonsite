@@ -14,7 +14,16 @@
 	import Segmented from '../ui/Segmented.svelte';
 
 	let open = $state(false);
+	let triggerEl = $state<HTMLButtonElement | null>(null);
 	const s = $derived(settings.current);
+
+	// Closing hands focus back to the trigger, so the keyboard journey resumes
+	// where it left off instead of restarting from the top of the page.
+	function close() {
+		if (!open) return;
+		open = false;
+		triggerEl?.focus();
+	}
 
 	function optionsFor<T extends string>(labels: Record<T, string>) {
 		return (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }));
@@ -23,12 +32,13 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (e.key === 'Escape') open = false;
+		if (e.key === 'Escape') close();
 	}}
 />
 
 <div class="menu-root">
 	<button
+		bind:this={triggerEl}
 		type="button"
 		class="trigger"
 		aria-expanded={open}
@@ -52,8 +62,10 @@
 	</button>
 
 	{#if open}
-		<button type="button" class="scrim" aria-label="Close menu" onclick={() => (open = false)}
-		></button>
+		<!-- Mouse-only affordance: Escape already covers the keyboard, so the scrim
+		     stays out of the tab order (its full-viewport focus ring would be
+		     invisible anyway). -->
+		<button type="button" class="scrim" tabindex="-1" aria-hidden="true" onclick={close}></button>
 		<div class="panel">
 			<div class="group">
 				<span class="group__label">Theme</span>
