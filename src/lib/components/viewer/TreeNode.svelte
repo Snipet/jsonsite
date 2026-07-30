@@ -20,11 +20,22 @@
 		pathFor,
 		preview
 	} from '$json/tree';
+	import { rowMatches } from '$json/search';
 	import TreeNode from './TreeNode.svelte';
 
 	interface Bulk {
 		version: number;
 		open: boolean;
+	}
+
+	/**
+	 * The search broadcast: the live query (rows highlight themselves against
+	 * it) plus the current match's path, revealed on each version bump.
+	 */
+	interface Search {
+		query: string;
+		version: number;
+		path: PathSegment[] | null;
 	}
 
 	interface Props {
@@ -34,9 +45,18 @@
 		depth?: number;
 		segments?: PathSegment[];
 		bulk: Bulk;
+		search?: Search;
 	}
 
-	let { value, label = '', labelKind = 'root', depth = 0, segments = [], bulk }: Props = $props();
+	let {
+		value,
+		label = '',
+		labelKind = 'root',
+		depth = 0,
+		segments = [],
+		bulk,
+		search = { query: '', version: 0, path: null }
+	}: Props = $props();
 
 	const kind = $derived(kindOf(value));
 	const container = $derived(isContainer(kind));
@@ -119,6 +139,57 @@
 
 	const hiddenCount = $derived(container ? Math.max(0, count - visibleCount) : 0);
 
+	/* --- Search ------------------------------------------------------------ */
+
+	let rowEl = $state<HTMLDivElement | null>(null);
+	let seenReveal = 0;
+
+	/** Where a broadcast path stands relative to this node. */
+	function relationTo(path: PathSegment[]): 'none' | 'ancestor' | 'exact' {
+		if (path.length < segments.length) return 'none';
+		for (let i = 0; i < segments.length; i++) {
+			if (path[i] !== segments[i]) return 'none';
+		}
+		return path.length === segments.length ? 'exact' : 'ancestor';
+	}
+
+	/** Extend the visible page so the child at `segment` is rendered. */
+	function ensureChildVisible(segment: PathSegment | undefined) {
+		if (segment === undefined) return;
+		let index = -1;
+		if (Array.isArray(value)) {
+			if (typeof segment === 'number') index = segment;
+		} else if (value !== null && typeof value === 'object') {
+			index = Object.keys(value).indexOf(String(segment));
+		}
+		if (index >= visibleCount) {
+			visibleCount = Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE;
+		}
+	}
+
+	// Revealing cascades: each ancestor opens and pages the next step in, which
+	// mounts the next level, whose own effect (seenReveal starts at 0) carries
+	// the reveal further — until the exact node scrolls itself into view.
+	$effect(() => {
+		if (search.version === seenReveal) return;
+		seenReveal = search.version;
+		const path = search.path;
+		if (!path) return;
+		const relation = relationTo(path);
+		if (relation === 'ancestor' && container) {
+			open = true;
+			ensureChildVisible(path[segments.length]);
+		} else if (relation === 'exact') {
+			rowEl?.scrollIntoView({ block: 'nearest' });
+		}
+	});
+
+	const isHit = $derived(
+		search.query.trim() !== '' &&
+			rowMatches(labelKind === 'key' ? label : null, value, search.query)
+	);
+	const isCurrentMatch = $derived(search.path !== null && relationTo(search.path) === 'exact');
+
 	const scalarText = $derived(container ? '' : formatScalar(value));
 	const isLongString = $derived(kind === 'string' && scalarText.length > STRING_LIMIT + 24);
 	let showFull = $state(false);
@@ -150,7 +221,12 @@
 </script>
 
 <li class="node">
-	<div class="noderow">
+	<div
+		bind:this={rowEl}
+		class="noderow"
+		class:noderow--hit={isHit}
+		class:noderow--current={isCurrentMatch}
+	>
 		{#if container}
 			<button type="button" class="main" aria-expanded={open} onclick={() => (open = !open)}>
 				<svg class="caret" class:caret--open={open} viewBox="0 0 12 12" aria-hidden="true">
@@ -212,6 +288,7 @@
 					depth={depth + 1}
 					segments={[...segments, entry.segment]}
 					{bulk}
+					{search}
 				/>
 			{/each}
 			{#if hiddenCount > 0}
@@ -247,6 +324,17 @@
 	.noderow:hover,
 	.noderow:focus-within {
 		background: var(--surface-2);
+	}
+
+	.noderow--hit {
+		background: color-mix(in oklab, var(--accent) 10%, transparent);
+	}
+
+	.noderow--current,
+	.noderow--current:hover,
+	.noderow--current:focus-within {
+		background: var(--accent-wash);
+		box-shadow: inset 0 0 0 1px var(--accent);
 	}
 
 	.main {

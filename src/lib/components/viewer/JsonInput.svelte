@@ -76,7 +76,7 @@
 	<textarea
 		class="input__area"
 		bind:value
-		rows={18}
+		rows={12}
 		spellcheck="false"
 		autocomplete="off"
 		autocapitalize="off"
@@ -109,6 +109,8 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		min-width: 0;
+		height: 100%;
+		min-height: 0;
 	}
 
 	.input__bar {
@@ -151,8 +153,11 @@
 
 	.input__area {
 		width: 100%;
-		min-height: 20rem;
-		resize: vertical;
+		/* Fills whatever the panel gives it; the rows attribute only matters on
+		   narrow screens, where the panel is content-sized. */
+		flex: 1 1 auto;
+		min-height: 8rem;
+		resize: none;
 		padding: var(--space-3);
 		background: var(--surface-2);
 		border: var(--border);
@@ -173,6 +178,9 @@
 	.error {
 		display: grid;
 		gap: var(--space-2);
+		flex-shrink: 0;
+		max-height: 11rem;
+		overflow-y: auto;
 		padding: var(--space-3);
 		background: color-mix(in oklab, var(--danger) 8%, transparent);
 		border: 1px solid color-mix(in oklab, var(--danger) 35%, var(--hairline));
