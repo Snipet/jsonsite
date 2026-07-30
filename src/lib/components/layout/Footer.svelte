@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { REPO_URL } from '$lib/brand';
 	import Wordmark from './Wordmark.svelte';
 </script>
 
@@ -14,8 +13,6 @@
 		</div>
 
 		<nav class="footer__nav" aria-label="Footer">
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external URL -->
-			<a href={REPO_URL}>Source on GitHub</a>
 			<a href="https://rubiks.seanfunk.xyz/">rubiks[dot]seanfunk</a>
 		</nav>
 

@@ -19,7 +19,9 @@ Single-page static JSON tree viewer. SvelteKit 2 + Svelte 5 (runes) + TypeScript
 ## Architecture notes
 
 - `src/lib/json/` is the DOM-free core (parsing with error locations/hints, tree traversal,
-  paths, previews). It is unit-tested; changes here need tests.
+  paths, previews, search). It is unit-tested; changes here need tests.
+- Ctrl/Cmd+F is intercepted by `Tree.svelte`; matches come from `$json/search` and the current
+  one is revealed through the `search` prop broadcast (same version-counter pattern as `bulk`).
 - `src/lib/components/viewer/TreeNode.svelte` renders one row and recurses; children only mount
   while a branch is open. Expand/collapse-all is broadcast through the `bulk` prop
   (version counter + target state), not through shared state.

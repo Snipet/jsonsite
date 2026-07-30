@@ -17,6 +17,11 @@ neutrals, the same periwinkle accent, the same type scale. What is site-specific
   single-line previews on collapsed nodes, plus expand-all / collapse-all.
 - **Copy path, copy value** — every row can copy a JSONPath-style pointer (`$.users[3].name`,
   with bracket quoting where dots would break) or its subtree as JSON.
+- **Search with Ctrl/Cmd+F** — a custom finder over keys and values. Matches highlight in the
+  tree; Enter / Shift+Enter step through them, and each step expands the branches (and extends
+  the pages) needed to bring the match into view.
+- **Full-height workspace** — the input and tree panels fill the first screen and scroll
+  internally, so big documents get the whole viewport.
 - **Errors that point somewhere** — parse failures show the line and column, quote the offending
   line with a caret, and recognise the classic mistakes (single quotes, trailing commas,
   unquoted keys, `undefined`) with a suggested fix.

@@ -42,6 +42,6 @@
 
 	.shell__main {
 		flex: 1;
-		padding-block-start: var(--space-6);
+		padding-block-start: var(--space-4);
 	}
 </style>

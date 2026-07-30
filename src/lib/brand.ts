@@ -14,9 +14,6 @@ export const BRAND_PARTS = ['json', '[dot]', 'seanfunk'] as const;
 export const TAGLINE =
 	'Paste any JSON and read it as a tree — expand the branches that matter, collapse the ones that don’t.';
 
-/** The public repository, linked from the header and footer. */
-export const REPO_URL = 'https://github.com/Snipet/jsonsite';
-
 /** Build a page title. Sub-pages would read "about · json[dot]seanfunk". */
 export function pageTitle(section?: string): string {
 	return section ? `${section} · ${BRAND}` : BRAND;

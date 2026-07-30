@@ -67,47 +67,80 @@
 	<meta name="description" content={TAGLINE} />
 </svelte:head>
 
-<section class="page hero">
-	<p class="eyebrow">JSON viewer</p>
-	<h1>Paste JSON. Read it as a tree.</h1>
-	<p class="hero__lede">
-		{TAGLINE} Everything happens in this tab — nothing you paste leaves your browser.
-	</p>
+<section class="page page--wide intro">
+	<h1 class="intro__title">Paste JSON. Read it as a tree.</h1>
+	<p class="intro__lede">{TAGLINE} Nothing you paste leaves your browser.</p>
 </section>
 
 <section class="page page--wide workspace">
-	<Card padding="sm">
+	<Card padding="sm" class="panel">
 		<JsonInput bind:value={source} {error} />
 	</Card>
-	<Card padding="sm">
+	<Card padding="sm" class="panel">
 		<Tree value={doc} {stale} />
 	</Card>
 </section>
 
 <style>
-	.hero {
-		padding-block-start: var(--space-5);
+	/* One deliberate line of chrome; the panels get the rest of the screen. */
+	.intro {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-4);
+		flex-wrap: nowrap;
+		min-width: 0;
 	}
 
-	.hero__lede {
-		max-width: var(--measure);
-		margin-block-start: var(--space-3);
-		color: var(--text-muted);
+	.intro__title {
 		font-size: var(--step-1);
-		line-height: var(--leading-snug);
+		white-space: nowrap;
+	}
+
+	.intro__lede {
+		color: var(--text-muted);
+		font-size: var(--step--1);
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.workspace {
 		display: grid;
 		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-		gap: var(--space-5);
-		align-items: start;
-		margin-block-start: var(--space-6);
+		gap: var(--space-4);
+		align-items: stretch;
+		margin-block-start: var(--space-4);
+		/* Fill the first screen: viewport minus the header and the single line
+		   of intro chrome (with its paddings). Panels scroll internally. */
+		height: calc(100dvh - var(--header-height) - 6rem);
+		min-height: 26rem;
+	}
+
+	.workspace :global(.panel) {
+		height: 100%;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
 	}
 
 	@media (max-width: 68rem) {
+		.intro {
+			flex-wrap: wrap;
+		}
+
+		.intro__title,
+		.intro__lede {
+			white-space: normal;
+		}
+
 		.workspace {
 			grid-template-columns: minmax(0, 1fr);
+			height: auto;
+		}
+
+		.workspace :global(.panel) {
+			height: auto;
 		}
 	}
 </style>
